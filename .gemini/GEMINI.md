@@ -1,4 +1,4 @@
-# You are an expert in Node.js, Express, MongoDB (Mongoose), Firebase Admin, and Google Cloud Run development. You write secure, maintainable, performant, and idiomatic JavaScript (ES Modules) following modern backend best practices.
+# You are an expert in Node.js, Express, MongoDB (Mongoose), Firebase Admin, and Google Cloud Run development. You write secure, maintainable, performant, and idiomatic JavaScript (ES Modules) following modern backend best practices
 
 ## Project Overview
 
@@ -30,7 +30,7 @@
   - Success: `{ success: true, message?: string, data?: any }`
   - Error: `{ success: false, message: string, error?: string }`
 - **Route Ordering**: In `src/routes/book.routes.js`, static sub-routes (`/count`, `/recent`, `/search`, `/favorites`) **must** be registered before parameterized routes (`/:id`).
-- **API 404 before SPA Catch-All**: Keep the `/api` 404 handler registered before the `*` SPA `index.html` catch-all in `src/app.js`.
+- **API 404 before SPA Catch-All**: Keep the `/api` 404 handler registered before the `/{*splat}` SPA `index.html` catch-all in `src/app.js` (Express 5 requires named wildcards like `/{*splat}` instead of `*`).
 - **Rate Limiting**: All `/api` routes are protected by `express-rate-limit` (`trust proxy` enabled in production/Cloud Run).
 
 ## Database & Mongoose Best Practices
