@@ -1,6 +1,14 @@
+import path from 'node:path';
+import { readFileSync } from 'node:fs';
+import { randomUUID } from 'node:crypto';
+import { fileURLToPath } from 'node:url';
+import { Storage } from '@google-cloud/storage';
 import mongoose from 'mongoose';
 import { Book } from '../models/book.model.js';
 import { resolveAuthor } from '../utils/author.utils.js';
+
+const __filename = fileURLToPath(import.meta.url);
+const __dirname = path.dirname(__filename);
 
 // NEW BOOK
 export const newBook = async (req, res) => {
@@ -63,7 +71,10 @@ export const getBooks = async (req, res) => {
   const skip = (page - 1) * limit;
 
   try {
-    const books = await Book.find({}).populate('author').skip(skip).limit(limit);
+    const books = await Book.find({})
+      .populate('author')
+      .skip(skip)
+      .limit(limit);
     const totalBooks = await Book.countDocuments();
 
     res.status(200).json({
@@ -145,7 +156,9 @@ export const updateBookById = async (req, res) => {
 
     // if no book is found - send 404 error msg
     if (!book) {
-      return res.status(404).json({ success: false, message: 'No book with that ID was found.' });
+      return res
+        .status(404)
+        .json({ success: false, message: 'No book with that ID was found.' });
     }
 
     // send updated book back to client
@@ -277,7 +290,9 @@ export const searchBooks = async (req, res) => {
 // GET FAVORITE BOOKS
 export const getFavoriteBooks = async (req, res) => {
   try {
-    const favoriteBooks = await Book.find({ isFavorite: true }).populate('author');
+    const favoriteBooks = await Book.find({ isFavorite: true }).populate(
+      'author'
+    );
     res.status(200).json({
       success: true,
       message: 'Successfully fetched favorite books.',

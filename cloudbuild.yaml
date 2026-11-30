@@ -1,9 +1,9 @@
 # Google Cloud Build configuration for building with Buildpacks and deploying to Cloud Run
 # Usage: gcloud builds submit --region=us-east4 --config=cloudbuild.yaml
 
-substitutions:
-  _REGION: 'us-east4'
-  _REPO_NAME: 'cloud-run-source-deploy'
+substitutions: 
+  _REGION: 'us-east4' 
+  _REPO_NAME: 'cloud-run-source-deploy' 
   _SERVICE_NAME: 'bookshelf-app'
 
 steps:

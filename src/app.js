@@ -45,9 +45,7 @@ if (
 // --- FIREBASE INIT ---
 admin.initializeApp({
   credential: serviceAccountCredential,
-  storageBucket: `${process.env.GOOGLE_CLOUD_PROJECT || 'bookshelf-app-b9508'}.appspot.com`,
 });
-const bucket = admin.storage().bucket();
 
 // --- EXPRESS SETUP ---
 const app = express();
@@ -86,13 +84,6 @@ app.use(express.urlencoded({ extended: true }));
 // --- STATIC FILES ---
 app.use(express.static(angularDistPath));
 
-// attach bucket to request
-app.use((_req, res, next) => {
-  // attach the bucket to the response for use in route handlers
-  res.locals.bucket = bucket;
-  next();
-});
-
 // --- API RATE LIMITING ---
 const apiLimiter = rateLimit({
   windowMs: 15 * 60 * 1000,
@@ -102,7 +93,7 @@ const apiLimiter = rateLimit({
   message: {
     success: false,
     message:
-      'Too many requests from this IP, please try again after 15 minutes.',
+      'Too many requests from this IP address. Please try again after 15 minutes.',
   },
 });
 
