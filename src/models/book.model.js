@@ -68,7 +68,7 @@ const bookSchema = new Schema(
         'Other',
       ],
     },
-    // favorite
+    // favorite flag for the book
     isFavorite: {
       type: Boolean,
       default: false,

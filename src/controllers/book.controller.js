@@ -10,6 +10,44 @@ import { resolveAuthor } from '../utils/author.utils.js';
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
 
+const BUCKET_NAME =
+  process.env.GCS_BUCKET_NAME || 'bookshelf-app-b9508.firebasestorage.app';
+
+const MIME_TO_EXT = {
+  'image/jpeg': 'jpg',
+  'image/png': 'png',
+  'image/webp': 'webp',
+  'image/gif': 'gif',
+};
+
+let storageClient;
+
+function getBucket() {
+  if (!storageClient) {
+    const isProduction = Boolean(
+      process.env.NODE_ENV === 'production' ||
+      process.env.GAE_ENV ||
+      process.env.K_SERVICE
+    );
+
+    if (isProduction) {
+      storageClient = new Storage();
+    } else {
+      const credentials = JSON.parse(
+        readFileSync(
+          path.join(__dirname, '../../credentials/service-account.json'),
+          'utf-8'
+        )
+      );
+      storageClient = new Storage({
+        projectId: credentials.project_id,
+        credentials,
+      });
+    }
+  }
+  return storageClient.bucket(BUCKET_NAME);
+}
+
 // NEW BOOK
 export const newBook = async (req, res) => {
   try {
@@ -310,63 +348,32 @@ export const getFavoriteBooks = async (req, res) => {
 
 // UPLOAD BOOK COVER
 export const uploadBookCover = async (req, res) => {
-  const { id } = req.params; // book id from URL parameters
-
   if (!req.file) {
     return res
       .status(400)
-      .json({ success: false, message: 'No file uploaded' });
+      .json({ success: false, message: 'No file uploaded.' });
   }
 
   try {
-    const book = await Book.findById(id);
-    if (!book) {
-      return res
-        .status(404)
-        .json({ success: false, message: 'Book not found.' });
-    }
-
     const file = req.file;
-    const fileExtension = file.originalname.split('.').pop();
-    const fileName = `covers/${book._id}-${Date.now()}.${fileExtension}`;
+    const ext = MIME_TO_EXT[file.mimetype] || 'jpg';
+    const fileName = `covers/${Date.now()}-${randomUUID()}.${ext}`;
 
-    const fileUpload = res.locals.bucket.file(fileName);
+    const fileUpload = getBucket().file(fileName);
 
-    const blobStream = fileUpload.createWriteStream({
-      metadata: {
-        contentType: file.mimetype,
-      },
+    await fileUpload.save(file.buffer, {
+      metadata: { contentType: file.mimetype },
+      resumable: false,
     });
 
-    blobStream.on('error', (error) => {
-      console.error('Error uploading to Firebase Storage:', error);
-      res.status(500).json({
-        success: false,
-        message: 'Failed to upload image.',
-        error: error.message,
-      });
+    await fileUpload.makePublic();
+    const publicUrl = fileUpload.publicUrl();
+
+    res.status(200).json({
+      success: true,
+      message: 'Book cover uploaded successfully.',
+      data: { coverImageUrl: publicUrl },
     });
-
-    blobStream.on('finish', async () => {
-      // make the file public
-      await fileUpload.makePublic();
-      const publicUrl = fileUpload.publicUrl();
-
-      // update book with cover image URL
-      book.coverImageUrl = publicUrl;
-      await book.save();
-
-      res.status(200).json({
-        success: true,
-        message: 'Book cover uploaded and updated successfully.',
-        data: {
-          bookId: book._id,
-          coverImageUrl: publicUrl,
-        },
-      });
-    });
-
-    blobStream.end(file.buffer);
   } catch (error) {
     console.error('Error in uploadBookCover:', error);
     res.status(500).json({
